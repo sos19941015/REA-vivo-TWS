@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vivo TWS Companion — Windows</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-title">vivo TWS</div>
+          <div class="brand-sub">Windows Companion</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="connPill" class="pill pill-idle">未連線</span>
+        <button id="btnRefresh" class="icon-btn" title="重新整理狀態" disabled>↻</button>
+        <button id="btnTheme" class="icon-btn" title="切換深淺主題">◐</button>
+      </div>
+    </header>
+
+    <!-- Hero Earbud & Battery Card -->
+    <section class="hero-card">
+      <div class="hero-header">
+        <div>
+          <h1 id="modelTitle" class="model-title">尚未連線耳機</h1>
+          <div id="deviceMeta" class="device-meta">請在下方選擇已配對的 vivo/iQOO 耳機，或啟動模擬器體驗</div>
+        </div>
+        <button id="btnDisconnect" class="btn-ghost-sm hidden">中斷連線</button>
+      </div>
+
+      <div class="earbud-stage">
+        <div class="earbud-visual">
+          <img id="imgLeft" class="earbud-img hidden" alt="左耳" />
+          <div id="fallbackLeft" class="earbud-fallback">L</div>
+        </div>
+        <div class="stage-divider"></div>
+        <div class="earbud-visual">
+          <img id="imgRight" class="earbud-img hidden" alt="右耳" />
+          <div id="fallbackRight" class="earbud-fallback">R</div>
+        </div>
+      </div>
+
+      <!-- 3-Column Battery Meters -->
+      <div class="battery-grid">
+        <div class="bat-card" id="batCardL">
+          <div class="bat-ring-wrap">
+            <svg class="bat-ring" viewBox="0 0 64 64">
+              <circle class="ring-track" cx="32" cy="32" r="26" />
+              <circle id="ringL" class="ring-fill" cx="32" cy="32" r="26" />
+            </svg>
+            <div class="bat-value" id="batValL">--</div>
+          </div>
+          <div class="bat-label">左耳</div>
+          <div class="bat-tags" id="batTagsL"></div>
+        </div>
+
+        <div class="bat-card" id="batCardR">
+          <div class="bat-ring-wrap">
+            <svg class="bat-ring" viewBox="0 0 64 64">
+              <circle class="ring-track" cx="32" cy="32" r="26" />
+              <circle id="ringR" class="ring-fill" cx="32" cy="32" r="26" />
+            </svg>
+            <div class="bat-value" id="batValR">--</div>
+          </div>
+          <div class="bat-label">右耳</div>
+          <div class="bat-tags" id="batTagsR"></div>
+        </div>
+
+        <div class="bat-card" id="batCardBox">
+          <div class="bat-ring-wrap">
+            <svg class="bat-ring" viewBox="0 0 64 64">
+              <circle class="ring-track" cx="32" cy="32" r="26" />
+              <circle id="ringBox" class="ring-fill" cx="32" cy="32" r="26" />
+            </svg>
+            <div class="bat-value" id="batValBox">--</div>
+          </div>
+          <div class="bat-label">充電盒</div>
+          <div class="bat-tags" id="batTagsBox"></div>
+        </div>
+      </div>
+
+      <div id="fwStrip" class="fw-strip hidden">
+        <span id="fwText">韌體: --</span>
+        <span id="snText">SN: --</span>
+      </div>
+    </section>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="devices">連線</button>
+      <button class="tab-btn" data-tab="control">控制</button>
+      <button class="tab-btn" data-tab="gestures">觸控</button>
+      <button class="tab-btn" data-tab="dual">雙裝置</button>
+      <button class="tab-btn" data-tab="console">協議日誌</button>
+    </nav>
+
+    <!-- Tab 1: Devices & BLE -->
+    <main class="tab-panel active" id="tab-devices">
+      <!-- Live Audio Codec & Bitrate Card -->
+      <div class="card card-audio" id="audioCodecCard">
+        <div class="card-head">
+          <div>
+            <h2>目前耳機音訊編碼與位元率</h2>
+            <div id="audioCodecDev" class="card-sub">偵測 Windows A2DP 與耳機 GAIA 0x0258 編碼狀態...</div>
+          </div>
+          <span id="audioSourceBadge" class="badge-muted">未偵測</span>
+        </div>
+        <div class="codec-grid">
+          <div class="codec-stat">
+            <div class="codec-k">音訊編碼</div>
+            <div id="codecNameVal" class="codec-v accent">--</div>
+          </div>
+          <div class="codec-stat">
+            <div class="codec-k">藍牙位元率</div>
+            <div id="codecBitrateVal" class="codec-v">--</div>
+          </div>
+          <div class="codec-stat">
+            <div class="codec-k">取樣 / PCM 位元率</div>
+            <div id="codecFormatVal" class="codec-v sm">--</div>
+          </div>
+        </div>
+        <div id="codecExtraRow" class="codec-extra hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>已配對的藍牙裝置</h2>
+          <button id="btnScan" class="btn-secondary-sm">掃描裝置</button>
+        </div>
+        <div id="pairedList" class="device-list">
+          <div class="empty-hint">正在掃描 Windows 已配對的藍牙裝置...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>手動連線 / 指定通道</h2>
+        </div>
+        <div class="form-grid-2">
+          <input id="manualMac" class="input" placeholder="MAC 位址 (例如 AA:BB:CC:DD:EE:FF)" />
+          <input id="manualChannel" class="input" type="number" min="1" max="30" placeholder="RFCOMM 通道 (選填)" />
+        </div>
+        <div class="row-actions mt-8">
+          <button id="btnManualConnect" class="btn-primary">透過 RFCOMM 連線</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>被動 BLE 電量廣播監聽</h2>
+            <div class="card-sub">使用 WinRT 監聽 0x0837 / 0x8486 Fast Pair 封包，開盒即顯示電量</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkBleWatch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="bleList" class="device-list mt-8">
+          <div class="empty-hint">開啟上方開關後，打開充電盒即可偵測附近的 vivo/iQOO 耳機。</div>
+        </div>
+      </div>
+
+      <div class="card card-accent">
+        <div class="card-head">
+          <div>
+            <h2>離線模擬器 (Demo Mode)</h2>
+            <div class="card-sub">尚未配對實體耳機？選擇 51 款支援型號之一體驗完整 GAIA 協議互動</div>
+          </div>
+        </div>
+        <div class="row-actions mt-8">
+          <select id="simModelSelect" class="input"></select>
+          <button id="btnSimConnect" class="btn-primary">啟動模擬耳機</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 2: Control (ANC, Audio, Smart) -->
+    <main class="tab-panel" id="tab-control">
+      <div id="notConnBanner1" class="notice-banner">請先在「連線」分頁連接耳機或啟動模擬器。</div>
+
+      <!-- Noise Control -->
+      <div class="card control-group">
+        <div class="card-head">
+          <h2>降噪控制</h2>
+          <span id="ancWarnBadge" class="badge-warn hidden">請配戴雙耳</span>
+        </div>
+        <div class="seg-control" id="segNoiseMode">
+          <button class="seg-btn" data-mode="0">降噪</button>
+          <button class="seg-btn" data-mode="1">關閉</button>
+          <button class="seg-btn" data-mode="2">通透</button>
+        </div>
+
+        <div id="ancDepthBox" class="sub-box mt-12">
+          <div class="sub-label">降噪深度 / 模式</div>
+          <div class="chip-grid" id="ancDepthChips">
+            <button class="chip" data-depth="2">深度降噪</button>
+            <button class="chip" data-depth="4">均衡降噪</button>
+            <button class="chip" data-depth="1">輕度降噪</button>
+            <button class="chip" data-depth="3">智慧動態</button>
+            <button class="chip" data-depth="5">飛機</button>
+            <button class="chip" data-depth="6">地鐵</button>
+          </div>
+        </div>
+
+        <div id="transEffectBox" class="sub-box mt-12 hidden">
+          <div class="sub-label">通透效果</div>
+          <div class="chip-grid" id="transEffectChips">
+            <button class="chip" data-trans="1">標準通透</button>
+            <button class="chip" data-trans="2">人聲增強</button>
+            <button class="chip" data-trans="3">高通透</button>
+          </div>
+        </div>
+
+        <div class="setting-row mt-12">
+          <div>
+            <div class="setting-title">抗風噪模式</div>
+            <div class="setting-sub">指令 0x015E — 降低戶外騎乘或強風噪音</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkWindNoise" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Audio & Gaming -->
+      <div class="card control-group">
+        <div class="card-head">
+          <h2>音效與低延遲</h2>
+        </div>
+
+        <div class="sub-label">DeepX 立體聲效 (0x0118)</div>
+        <div class="chip-grid" id="eqChips">
+          <button class="chip" data-eq="0">標準音效</button>
+          <button class="chip" data-eq="1">清澈人聲</button>
+          <button class="chip" data-eq="2">超重低音</button>
+          <button class="chip" data-eq="3">清亮高音</button>
+          <button class="chip" data-eq="4">Monster Sound</button>
+          <button class="chip" data-eq="5">沉浸聽書</button>
+        </div>
+
+        <div class="sub-label mt-14">空間音訊 (0x0139)</div>
+        <div class="seg-control" id="segSpatial">
+          <button class="seg-btn" data-spatial="0">關閉</button>
+          <button class="seg-btn" data-spatial="1">固定</button>
+          <button class="seg-btn" data-spatial="2">頭部追蹤</button>
+        </div>
+
+        <div class="setting-row mt-12">
+          <div>
+            <div class="setting-title">電競低延遲模式</div>
+            <div class="setting-sub">指令 0x0151 — 降低遊戲音訊延遲</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkGaming" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">高音質編碼偏好 (0x0157)</div>
+            <div class="setting-sub">需裝置與 Windows 藍牙驅動支援</div>
+          </div>
+          <select id="selHqCodec" class="select-sm">
+            <option value="0">關閉</option>
+            <option value="1">aptX Adaptive</option>
+            <option value="2">aptX Lossless</option>
+            <option value="3">LDAC</option>
+            <option value="4">AAC</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Smart Features -->
+      <div class="card control-group">
+        <div class="card-head">
+          <h2>智慧與裝置管理</h2>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">配戴檢測</div>
+            <div class="setting-sub">取下暫停播放、戴上自動恢復 (0x0103)</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkWearMonitor" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">開盒自動播放</div>
+            <div class="setting-sub">指令 0x010B</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkAutoPlay" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">聽力健康保護</div>
+            <div class="setting-sub">高音量提醒保護聽力 (0x0152)</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkHearing" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="action-grid mt-12">
+          <button id="btnRing" class="btn-secondary">🔔 尋找耳機響鈴</button>
+          <button id="btnFitTest" class="btn-secondary">🎧 貼合度檢測</button>
+          <button id="btnSyncTime" class="btn-secondary">🕒 同步系統時間</button>
+        </div>
+        <div id="fitResultText" class="fit-result hidden"></div>
+
+        <div class="row-actions mt-12">
+          <input id="renameInput" class="input" placeholder="輸入新的耳機藍牙名稱 (0x0133)" maxlength="32" />
+          <button id="btnRename" class="btn-secondary">重新命名</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 3: Gestures -->
+    <main class="tab-panel" id="tab-gestures">
+      <div id="notConnBanner2" class="notice-banner">請先在「連線」分頁連接耳機或啟動模擬器。</div>
+
+      <div class="card control-group">
+        <div class="card-head"><h2>輕點兩下 (0x0102)</h2></div>
+        <div class="setting-row">
+          <div class="setting-title">左耳雙擊</div>
+          <select id="selDoubleL" class="select-sm">
+            <option value="1">播放 / 暫停</option>
+            <option value="2">上一首</option>
+            <option value="3">下一首</option>
+            <option value="0">喚醒語音助手</option>
+            <option value="5">即時翻譯</option>
+            <option value="6">無動作</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">右耳雙擊</div>
+          <select id="selDoubleR" class="select-sm">
+            <option value="1">播放 / 暫停</option>
+            <option value="2">上一首</option>
+            <option value="3">下一首</option>
+            <option value="0">喚醒語音助手</option>
+            <option value="5">即時翻譯</option>
+            <option value="6">無動作</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card control-group">
+        <div class="card-head"><h2>長按手勢 (0x0131 / 0x05)</h2></div>
+        <div class="setting-row">
+          <div class="setting-title">左耳長按</div>
+          <select id="selLongL" class="select-sm">
+            <option value="11">降噪 / 關閉 / 通透</option>
+            <option value="10">降噪 / 通透</option>
+            <option value="8">降噪 / 關閉</option>
+            <option value="9">通透 / 關閉</option>
+            <option value="255">無動作</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">右耳長按</div>
+          <select id="selLongR" class="select-sm">
+            <option value="11">降噪 / 關閉 / 通透</option>
+            <option value="10">降噪 / 通透</option>
+            <option value="8">降噪 / 關閉</option>
+            <option value="9">通透 / 關閉</option>
+            <option value="255">無動作</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card control-group">
+        <div class="card-head"><h2>輕點三下 (0x0131 / 0x06)</h2></div>
+        <div class="setting-row">
+          <div class="setting-title">左耳三擊</div>
+          <select id="selTripleL" class="select-sm">
+            <option value="6">上一首</option>
+            <option value="7">下一首</option>
+            <option value="3">喚醒語音助手</option>
+            <option value="5">即時翻譯</option>
+            <option value="255">無動作</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">右耳三擊</div>
+          <select id="selTripleR" class="select-sm">
+            <option value="6">上一首</option>
+            <option value="7">下一首</option>
+            <option value="3">喚醒語音助手</option>
+            <option value="5">即時翻譯</option>
+            <option value="255">無動作</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card control-group">
+        <div class="card-head"><h2>滑動調節音量與快捷按鍵</h2></div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">耳柄上下滑動調音量</div>
+            <div class="setting-sub">指令 0x0106</div>
+          </div>
+          <select id="selVolumeSlide" class="select-sm">
+            <option value="0">關閉</option>
+            <option value="1">僅左耳</option>
+            <option value="2">僅右耳</option>
+            <option value="3">雙耳皆開啟</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">快捷按鍵：播放 / 暫停 (bit 2)</div>
+          <label class="switch"><input type="checkbox" id="chkQtPlay" /><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">快捷按鍵：接聽 / 掛斷通話 (bit 1)</div>
+          <label class="switch"><input type="checkbox" id="chkQtAnswer" /><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-title">快捷按鍵：拒接來電 (bit 0)</div>
+          <label class="switch"><input type="checkbox" id="chkQtReject" /><span class="slider"></span></label>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 4: Dual Connection -->
+    <main class="tab-panel" id="tab-dual">
+      <div id="notConnBanner3" class="notice-banner">請先在「連線」分頁連接耳機或啟動模擬器。</div>
+
+      <div class="card control-group">
+        <div class="card-head">
+          <div>
+            <h2>雙裝置連線 (Multipoint)</h2>
+            <div class="card-sub">指令 0x014C / 0x0249 / 0x014A — 同時連接兩台藍牙裝置並無縫切換</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkDualEnable" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="dualDeviceList" class="device-list mt-12">
+          <div class="empty-hint">尚未讀取到雙裝置配對清單。</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 5: Live GAIA Protocol Inspector -->
+    <main class="tab-panel" id="tab-console">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>自訂 GAIA V1/V2 封包傳送</h2>
+            <div class="card-sub">直接對耳機傳送任意 Vendor / Command 指令測試</div>
+          </div>
+        </div>
+        <div class="form-grid-3 mt-8">
+          <input id="rawVendor" class="input mono" value="0x001B" placeholder="Vendor (0x001B)" />
+          <input id="rawCmd" class="input mono" value="0x0207" placeholder="Cmd (0x0207)" />
+          <input id="rawPayload" class="input mono" value="" placeholder="Payload Hex (選填)" />
+        </div>
+        <div class="row-actions mt-8">
+          <label class="inline-check"><input type="checkbox" id="rawCsum" /> XOR 校驗碼</label>
+          <button id="btnSendRaw" class="btn-primary">傳送封包</button>
+          <button id="btnClearLog" class="btn-secondary-sm">清除日誌</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>即時 GAIA 封包擷取</h2>
+          <span id="pktCount" class="badge-muted">0 筆</span>
+        </div>
+        <div id="packetLog" class="packet-log"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
